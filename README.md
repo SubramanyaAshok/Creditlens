@@ -165,3 +165,6 @@ CreditLens is a research prototype developed to demonstrate the application of m
 Users should only upload synthetic or anonymized borrower data. Personal information such as names, addresses, identification numbers and confidential financial records should not be entered into the application.
 
 The application does not have a configured database, external API or user account system. However, uploaded data is processed on the server hosting the application. Appropriate privacy and security measures must be reviewed before using the application with sensitive financial information or making it available for wider use.
+
+**Live demo ** - https://creditlens-risk-analytics.streamlit.app/
+
