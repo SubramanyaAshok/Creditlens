@@ -1,65 +1,167 @@
-# CreditLens — Excel upload and explainable vehicle loan risk
+# CreditLens | Explainable Vehicle Loan Risk Analysis
 
-An end-to-end Streamlit research demonstrator for the L&T Vehicle Loan Default project. It uses the original **fitted CatBoost model (238 trees)** and the final frozen Platt parameters, feature columns, risk bands, and policy thresholds from the supplied framework.
+CreditLens is a Streamlit application developed as part of the L&T Vehicle Loan Default Prediction project. The application allows users to upload borrower financial data through Excel or CSV files and analyse their credit risk.
 
-## Run locally
+It uses the original trained CatBoost model with 238 trees, along with the final Platt calibration parameters, selected features, risk categories and policy thresholds. SHAP is integrated into the application to explain the factors contributing to individual risk predictions.
 
-Install Python 3.11 or 3.12, extract this ZIP and open a terminal in the `creditlens` folder:
+## 1. Running the Application Locally
+
+Install Python 3.11 or 3.12, extract the ZIP file and open the terminal inside the `creditlens` folder.
+
+Install the required dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
+```
+
+Run the Streamlit application:
+
+```bash
 python -m streamlit run app.py
 ```
 
-For Windows, `py` can be used instead of `python` (or run `run_creditlens.bat`). Streamlit displays a local URL, normally http://localhost:8501. Open it in a browser.
+Windows users can use `py` instead of `python` or directly run the `run_creditlens.bat` file.
 
-## Using the app
+Once the application starts, open the local URL displayed in the terminal. The default URL is http://localhost:8501.
 
-### Upload Excel / CSV
-1. Open **Excel upload**, download the input template (CSV opens in Excel), and replace the two fictional examples with anonymized borrower rows. Save as .xlsx or CSV. Alternatively upload an anonymized L&T-format table.
-2. The first row must contain headers, and each subsequent row must represent a single vehicle-loan profile. If the original raw date and duration columns are used, dates and months are converted into the engineered features. Extra columns are ignored, including original labels.
-3. Upload the file, select the worksheet if applicable, confirm the research-use statement, and click **Analyze uploaded records**. Up to 5,000 records and 20 MB are accepted per upload. Missing mandatory numeric columns block scoring; invalid rows are listed and excluded. Unavailable category codes become Unknown, which is not validated imputation.
-4. Inspect loan portfolio metrics, risk-band distribution, assumed LGD/margin scenarios and the scored results. Download the computed CSV in Excel. Select an original worksheet row to compute its individual SHAP explanation.
-5. The model does not accept unstructured transaction histories, bank statements or balance sheets unless they have first been converted into the model-required fields using independently verified data.
+## 2. Using the Application
 
-### Manual profile (still supported)
-1. Open Borrower inputs. The initial **synthetic example** is fictional, with editable loan and credit-history fields. Click Analyze credit risk.
-2. For a different custom research scenario, select Custom research profile. Complete all relevant numeric fields. Counts of zero must indicate absence of activity, rather than missing data.
-3. Open the Risk dashboard tab. It shows the predicted first-EMI default probability, risk band, actual model SHAP log-odds contributions, and financial scenario simulator.
-4. Adjust LGD and margin without changing the predicted PD. Download the scenario's summary in JSON or inspect the full feature engineering table.
-5. The Model evidence tab reports the original holdout evaluation and important limitations.
+### 2.1 Excel or CSV Upload
 
-### Exact input schema
-`engine.py` constructs the exact 42 features in the frozen model order. It computes the two primary-account ratios, two secondary-account indicators, and credit-score-unavailable flag exactly as in the original notebook. Borrower age and credit record ages are entered directly in years and months rather than requiring dates of birth. Enter lender-reported LTV separately (percentage points); it may differ from disbursed amount divided by asset cost. Categorical inputs are strings. Use the exact bureau risk category, and only anonymized dataset-specific operational identifiers, if actually known. Missing category inputs are sent as `Unknown`, an exploratory unseen-category policy; this is not validated imputation. The model was never retrained to support arbitrary real-world applicants.
+1. Open the Excel Upload section and download the provided input template. The template contains two fictional borrower profiles for reference.
 
-## Structure
+2. Replace the sample records with anonymized borrower data and save the file in Excel (.xlsx) or CSV format. Users can also upload data following the original L&T dataset format.
 
-- `app.py`: Streamlit application, user input form and risk dashboard
-- `engine.py`: model loading, validation, feature engineering, calibration, SHAP and calculations
-- `batch.py`: Excel/CSV schema validation, raw-feature conversion and vectorized scoring
-- `batch_tests.py`: tests for Excel ingestion, parity with manual scoring and row validation
-- `model/catboost.cbm`: portable export of the provided trained model
-- `model/framework.json`: exact metadata, Platt coefficients, risk bins and frozen policy thresholds
-- `model/data_dictionary.csv`: supplied data dictionary
-- `tests.py`: repeatable inference and formula checks
-- `requirements.txt`: Python dependencies
-- `.streamlit/config.toml`: visual theme and settings
+3. Ensure that the first row contains the column names and each subsequent row represents an individual borrower profile.
 
-No pickle loading is required on the app server. The original checkpoint is not altered, and no historical borrower dataset is bundled. Native CatBoost SHAP values are converted to calibrated log-odds with the frozen affine transform. The app's starting example is not a historical borrower. The threshold chart displays the frozen research operating point; the simulator displays a hypothetical break-even threshold, not an automated loan decision.
+4. If the uploaded file contains the original date and credit history duration columns, the application automatically converts them into the required engineered features. Additional columns, including the original target variable, are ignored.
 
-## Tests
+5. Upload the file, select the worksheet if required, confirm the research use statement and click **Analyze uploaded records**.
+
+6. The application supports up to 5,000 records and a maximum file size of 20 MB per upload. Records containing invalid values are identified and excluded from the analysis. Missing mandatory numerical columns prevent the model from generating predictions.
+
+7. Once the analysis is complete, users can view the overall portfolio metrics, risk distribution, predicted default probabilities and financial scenarios based on the assumed LGD and lending margin.
+
+8. The results can be downloaded as a CSV file. Users can also select an individual record from the original worksheet to understand its risk factors through SHAP analysis.
+
+The application does not directly process bank statements, transaction histories or balance sheets. Such data must first be converted into the required input features using independently verified information.
+
+### 2.2 Manual Borrower Profile
+
+Users can also analyse individual borrower profiles without uploading a file.
+
+1. Open the Borrower Inputs section. A fictional borrower profile is provided by default to demonstrate the application.
+
+2. Modify the loan details, credit history and other financial parameters or select Custom Research Profile to enter a different borrower profile.
+
+3. Complete the required numerical fields and click **Analyze credit risk**. A value of zero should represent the actual absence of financial activity and not missing information.
+
+4. Open the Risk Dashboard to view the predicted first EMI default probability, assigned risk category, SHAP contributions in log odds and financial scenario analysis.
+
+5. Adjust the Loss Given Default (LGD) and lending margin to understand how different financial assumptions affect the expected loss and profitability. Changing these parameters does not affect the predicted Probability of Default (PD).
+
+6. Download the scenario summary in JSON format or inspect the complete feature engineering table.
+
+7. The Model Evidence section contains the original model evaluation results and limitations.
+
+## 3. Input Features and Data Processing
+
+The `engine.py` file generates the exact 42 features required by the trained CatBoost model and maintains their original order.
+
+The feature engineering process follows the methodology used during model development. It includes the calculation of primary account ratios, secondary account indicators and credit score availability.
+
+Borrower age is entered in years, while average account age and credit history duration are entered in months. This removes the need to collect actual dates of birth.
+
+The Loan to Value (LTV) ratio is entered separately as a percentage since the lender reported LTV may differ from the ratio calculated using the disbursed amount and asset cost.
+
+Categorical features are processed as strings. Users should provide the original bureau risk category and anonymized operational identifiers wherever available.
+
+Missing categorical values are assigned to the `Unknown` category. This is an exploratory approach to handling unseen categories and has not been validated as an imputation method.
+
+The original model has not been retrained for new borrower populations or general credit risk assessment.
+
+## 4. Project Structure
+
+| File | Description |
+|---|---|
+| `app.py` | Main Streamlit application, borrower input interface and risk dashboard |
+| `engine.py` | Model loading, data validation, feature engineering, calibration, SHAP analysis and financial calculations |
+| `batch.py` | Excel and CSV processing, input validation, feature conversion and batch predictions |
+| `batch_tests.py` | Tests for file processing, row validation and consistency between manual and batch predictions |
+| `model/catboost.cbm` | Original trained CatBoost model exported in a portable format |
+| `model/framework.json` | Model metadata, calibration coefficients, risk categories and policy thresholds |
+| `model/data_dictionary.csv` | Description of the features in the original dataset |
+| `tests.py` | Tests for model predictions and financial calculations |
+| `requirements.txt` | Required Python libraries and dependencies |
+| `.streamlit/config.toml` | Application theme and configuration |
+
+The application does not require pickle loading on the server. The original model checkpoint remains unchanged, and the historical borrower dataset is not included in the application.
+
+CatBoost SHAP values are converted into calibrated log odds using the original Platt calibration parameters. This allows users to understand how individual features contribute to the final risk prediction.
+
+The threshold displayed in the risk dashboard is based on the operating point selected during the original research project. The financial simulator calculates a hypothetical break even threshold based on user assumptions. Neither threshold is intended to automate loan approval decisions.
+
+## 5. Testing
+
+The following commands can be used to test the application:
 
 ```bash
 python tests.py
 python batch_tests.py
 ```
 
-## Deployment
+These tests check model predictions, financial calculations, input validation, Excel processing and consistency between individual and batch predictions.
 
-For a public web demo, put the entire extracted project in a Git repository (ensure you are authorized to share the trained model first). Deploy using a Python-capable Streamlit hosting service and select `app.py` as the entry point and `requirements.txt` as the dependency file. Deploy privately first. This ZIP is a runnable project, not a hosted URL.
+## 6. Deployment
 
-## Limitations and use
+The application can be deployed using Streamlit Community Cloud or another hosting platform that supports Python.
 
-This research prototype is not production credit underwriting software, not a creditworthiness determination, and not a financial recommendation. Its target is first-EMI default; it is not lifetime default. The test AUC is 0.6332, and the calibrated model underestimates observed default rates (18.43% predicted vs 25.59% observed). The output must not be used to approve or deny a loan. Disbursed amount is a proxy for exposure at default; LGD and lending margin are assumptions, so loss and profitability are hypothetical. Operational/demographic features require fairness and compliance checks. Data were collected from previously approved loans in a short historical window, not all applicants. Nothing establishes validity on current or new populations.
+1. Create a GitHub repository and upload the complete project folder. Ensure that you have permission to share the trained model before uploading it to a public repository.
 
-Use only synthetic or anonymized scenarios; never enter names, actual document numbers, addresses, or confidential borrower records. The app has no configured database, external API, or account system; a deployed server still processes submitted data, and hosting privacy/security must be reviewed before wider use.
+2. Connect the GitHub repository to the Streamlit hosting platform.
+
+3. Select `app.py` as the main application file.
+
+4. Ensure that `requirements.txt` is included in the repository so that the required dependencies are installed automatically.
+
+5. Deploy and test the application privately before making it publicly accessible.
+
+The provided ZIP file contains the complete runnable project and does not include an already hosted application.
+
+## 7. Model Performance
+
+The application uses the final CatBoost model developed during the original research project.
+
+| Evaluation Metric | Value |
+|---|---:|
+| Number of trees | 238 |
+| Number of input features | 42 |
+| Test ROC AUC | 0.6332 |
+| Average calibrated default probability | 18.43% |
+| Observed default rate | 25.59% |
+
+The difference between the predicted and observed default rates indicates that the calibrated model underestimates the actual default rate on the test dataset.
+
+## 8. Limitations
+
+1. The model predicts the probability of first EMI default and does not estimate the probability of default over the entire loan tenure.
+
+2. The model was trained on historical data collected from previously approved vehicle loans within a limited period. Its performance on current borrowers and different populations has not been established.
+
+3. The disbursed loan amount is used as an approximation of Exposure at Default (EAD).
+
+4. Loss Given Default and lending margin are based on user assumptions. Therefore, the expected loss and profitability calculations represent hypothetical financial scenarios.
+
+5. Operational and demographic features require further evaluation for fairness, potential bias and regulatory compliance.
+
+6. The treatment of missing categorical values and unseen categories requires further validation.
+
+7. The model has limitations in both predictive performance and probability calibration.
+
+CreditLens is a research prototype developed to demonstrate the application of machine learning, explainable AI and financial risk analytics in vehicle loan default prediction. It is not intended to replace professional credit assessment or production underwriting systems. The predictions must not be used to approve or reject loan applications or as financial recommendations.
+
+## 9. Data Privacy
+
+Users should only upload synthetic or anonymized borrower data. Personal information such as names, addresses, identification numbers and confidential financial records should not be entered into the application.
+
+The application does not have a configured database, external API or user account system. However, uploaded data is processed on the server hosting the application. Appropriate privacy and security measures must be reviewed before using the application with sensitive financial information or making it available for wider use.
